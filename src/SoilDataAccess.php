@@ -3,40 +3,24 @@
 namespace Drupal\farm_nrcs;
 
 use Drupal\Component\Serialization\Json;
-use GuzzleHttp\Client;
+use Drupal\Core\DependencyInjection\AutowireTrait;
+use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\RequestException;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Soil Data Access.
  */
 class SoilDataAccess implements SoilDataAccessInterface {
 
-  /**
-   * The HTTP client.
-   *
-   * @var \GuzzleHttp\Client
-   */
-  protected $httpClient;
+  use AutowireTrait;
 
-  /**
-   * Class constructor.
-   *
-   * @param \GuzzleHttp\Client $http_client
-   *   The HTTP client.
-   */
-  public function __construct(Client $http_client) {
-    $this->httpClient = $http_client;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('http_client'),
-    );
-  }
+  public function __construct(
+    protected ClientInterface $httpClient,
+    #[Autowire(service: 'logger.channel.farm_nrcs')]
+    protected LoggerInterface $logger,
+  ) {}
 
   /**
    * {@inheritdoc}
@@ -96,7 +80,7 @@ class SoilDataAccess implements SoilDataAccessInterface {
       $response = $this->httpClient->request('POST', $url, $options);
     }
     catch (RequestException $e) {
-      watchdog_exception('farmier', $e);
+      $this->logger->error($e->getMessage());
     }
 
     // Decode the JSON response and return the result.

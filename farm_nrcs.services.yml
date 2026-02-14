@@ -1,8 +1,13 @@
 services:
+  _defaults:
+    autowire: true
   nrcs.soil_data_access:
     class: Drupal\farm_nrcs\SoilDataAccess
-    arguments: [ '@http_client' ]
   nrcs_map_render_event_subscriber:
     class: Drupal\farm_nrcs\EventSubscriber\MapRenderEventSubscriber
     tags:
       - { name: 'event_subscriber' }
+  logger.channel.farm_nrcs:
+    parent: logger.channel_base
+    arguments:
+      $channel: 'farm_nrcs'
